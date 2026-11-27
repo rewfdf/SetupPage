@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080808">
-<meta name="description" content="Get the latest release. Download for Windows.">
+<meta name="description" content="Download the latest release for Windows.">
 <title>Download Center</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +24,6 @@
     --card: #101010;
     --border: #242424;
     --purple: #8657ff;
-    --purple-light: #a17cff;
     --text: #f5f5f5;
     --muted: #858585;
 }
@@ -58,7 +57,6 @@ header {
     gap: 11px;
     font-weight: 800;
     font-size: 17px;
-    letter-spacing: -.5px;
 }
 
 .logo-icon {
@@ -68,7 +66,6 @@ header {
     place-items: center;
     border-radius: 11px;
     background: linear-gradient(135deg, #a17cff, #6334d9);
-    box-shadow: 0 0 25px rgba(134,87,255,.25);
 }
 
 .logo-icon svg {
@@ -224,7 +221,6 @@ header {
 .download-button:disabled {
     opacity: .65;
     cursor: wait;
-    transform: none;
 }
 
 .download-button svg {
@@ -256,7 +252,6 @@ header {
     text-align: center;
     font-size: 23px;
     font-weight: 800;
-    letter-spacing: -.7px;
     margin-bottom: 35px;
 }
 
@@ -318,31 +313,15 @@ footer span {
     color: #a98aff;
 }
 
-.toast {
-    position: fixed;
-    left: 50%;
-    bottom: 25px;
-    transform: translate(-50%, 20px);
-    opacity: 0;
-    pointer-events: none;
-    padding: 12px 18px;
-    border: 1px solid #333;
-    border-radius: 9px;
-    background: #171717;
-    color: white;
-    font-size: 12px;
-    transition: .25s;
-    z-index: 10;
-}
-
-.toast.show {
-    opacity: 1;
-    transform: translate(-50%, 0);
-}
-
 @keyframes appear {
-    from { opacity: 0; transform: translateY(15px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 @media(max-width: 700px) {
@@ -483,27 +462,15 @@ footer span {
     © <span id="year"></span> Download Center. All rights reserved.
 </footer>
 
-<div class="toast" id="toast"></div>
-
 <script>
-/*
- * LOCAL TEST:
- * When opened through file:/// the browser uses the Worker URL.
- *
- * PRODUCTION:
- * When hosted on the same Worker domain, API is relative.
- */
+"use strict";
 
+/* Cloudflare Worker */
 const WORKER_URL = "https://downloadpage.streamminer95.workers.dev";
-
-const API = location.protocol === "file:"
-    ? WORKER_URL
-    : "";
 
 const FILE_NAME = "Setup.zip";
 
 const downloadButton = document.getElementById("downloadButton");
-const toast = document.getElementById("toast");
 
 document.getElementById("fileName").textContent = FILE_NAME;
 document.getElementById("year").textContent = new Date().getFullYear();
@@ -523,9 +490,9 @@ function getDeviceInfo() {
     else if (/Linux/.test(ua)) device = "Linux";
 
     if (/Edg\//.test(ua)) browser = "Edge";
-    else if (/Chrome\//.test(ua) && !/Edg\//.test(ua)) browser = "Chrome";
+    else if (/Chrome\//.test(ua)) browser = "Chrome";
     else if (/Firefox\//.test(ua)) browser = "Firefox";
-    else if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) browser = "Safari";
+    else if (/Safari\//.test(ua)) browser = "Safari";
 
     return {
         device,
@@ -534,20 +501,12 @@ function getDeviceInfo() {
     };
 }
 
-function showToast(message) {
-    toast.textContent = message;
-    toast.classList.add("show");
-
-    setTimeout(() => {
-        toast.classList.remove("show");
-    }, 3000);
-}
-
+/* Visit notification */
 async function sendVisitNotification() {
     try {
         const info = getDeviceInfo();
 
-        await fetch(`${API}/notify`, {
+        await fetch(`${WORKER_URL}/notify`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -564,23 +523,23 @@ async function sendVisitNotification() {
     }
 }
 
+/* Download button */
 function startDownload() {
     const info = getDeviceInfo();
 
-    const params = new URLSearchParams({
-        device: `${info.device} · ${info.browser}`
-    });
+    const params = new URLSearchParams();
 
-    const downloadUrl = `${API}/download?${params.toString()}`;
+    params.set("device", `${info.device} · ${info.browser}`);
 
-    // Navigate to the correct Worker endpoint.
-    // Never use a relative file:///C:/download URL.
+    const downloadUrl =
+        `${WORKER_URL}/download?${params.toString()}`;
+
+    // Direct navigation to Cloudflare Worker.
     window.location.assign(downloadUrl);
 }
 
 downloadButton.addEventListener("click", startDownload);
 
-// Send visit notification after page initialization.
 sendVisitNotification();
 </script>
 
